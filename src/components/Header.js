@@ -16,11 +16,11 @@ const Header = () => {
 
   return (
     <header className="header">
-      <div className="container">
+      <div className="header-shell">
         <div className="header-content">
           <Link to="/" className="logo" onClick={closeMenu}>
-            <span className="logo-icon">♔</span>
-            <span className="logo-text">Smart Chess</span>
+            <img className="logo-icon" src="/favicon.svg" alt="SmartChess logo" />
+            <span className="logo-text">SmartChess</span>
           </Link>
           
           <nav className={`nav ${isMenuOpen ? 'nav-open' : ''}`}>
