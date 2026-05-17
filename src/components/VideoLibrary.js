@@ -1,8 +1,16 @@
 import React, { useState } from 'react';
 import './VideoLibrary.css';
 
+const categoryIcons = {
+  "Chess Fundamentals": "📋",
+  "Piece Movement & Rules": "♟",
+  "Tactics & Checkmates": "⚔️",
+  "Advanced Techniques": "🎯",
+};
+
 const VideoLibrary = () => {
   const [selectedDifficulty, setSelectedDifficulty] = useState('all');
+  const [openSections, setOpenSections] = useState({});
   const [selectedVideo, setSelectedVideo] = useState(null);
   const [isVideoModalOpen, setIsVideoModalOpen] = useState(false);
 
@@ -143,6 +151,17 @@ const VideoLibrary = () => {
     ]
   };
 
+  const toggleSection = (category) => {
+    setOpenSections(prev => ({ ...prev, [category]: !prev[category] }));
+  };
+
+  const difficultyOrder = ['beginner', 'intermediate', 'advanced'];
+
+  const getSectionDifficulties = (videos) => {
+    const unique = new Set(videos.map(v => v.difficulty));
+    return difficultyOrder.filter(d => unique.has(d));
+  };
+
   const handleVideoClick = (video) => {
     setSelectedVideo(video);
     setIsVideoModalOpen(true);
@@ -181,75 +200,99 @@ const VideoLibrary = () => {
           <div className="filters">
             <h3>Filter by Difficulty:</h3>
             <div className="difficulty-filters">
-              <button
-                className={`filter-btn ${selectedDifficulty === 'all' ? 'active' : ''}`}
-                onClick={() => setSelectedDifficulty('all')}
-              >
-                All Levels
-              </button>
-              <button
-                className={`filter-btn ${selectedDifficulty === 'beginner' ? 'active' : ''}`}
-                onClick={() => setSelectedDifficulty('beginner')}
-              >
-                Beginner
-              </button>
-              <button
-                className={`filter-btn ${selectedDifficulty === 'intermediate' ? 'active' : ''}`}
-                onClick={() => setSelectedDifficulty('intermediate')}
-              >
-                Intermediate
-              </button>
-              <button
-                className={`filter-btn ${selectedDifficulty === 'advanced' ? 'active' : ''}`}
-                onClick={() => setSelectedDifficulty('advanced')}
-              >
-                Advanced
-              </button>
+              {['all', 'beginner', 'intermediate', 'advanced'].map(level => (
+                <button
+                  key={level}
+                  className={`filter-btn ${selectedDifficulty === level ? 'active' : ''}`}
+                  onClick={() => setSelectedDifficulty(level)}
+                >
+                  {level === 'all' ? 'All Levels' : level.charAt(0).toUpperCase() + level.slice(1)}
+                </button>
+              ))}
             </div>
           </div>
 
-          {Object.entries(videoData).map(([category, videos]) => {
-            const filteredVideos = filterVideos(videos);
-            if (filteredVideos.length === 0) return null;
-            
-            return (
-              <div key={category} className="category-section">
-                <h2 className="category-title">{category}</h2>
-                <div className="video-grid">
-                  {filteredVideos.map((video) => (
-                    <div
-                      key={video.id}
-                      className="video-card"
-                      onClick={() => handleVideoClick(video)}
-                    >
-                      <div className="video-thumbnail">
-                        {video.thumbnail}
-                      </div>
-                      <div className="video-info">
-                        <h3 className="video-title">{video.title}</h3>
-                        <div className="video-meta">
-                          <div className="video-duration">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                              <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
-                            </svg>
-                            {video.duration}
-                          </div>
-                          <span className={`difficulty-badge ${getDifficultyColor(video.difficulty)}`}>
-                            {video.difficulty}
-                          </span>
+          <div className="accordion-list">
+            {Object.entries(videoData).map(([category, videos]) => {
+              const filteredVideos = filterVideos(videos);
+              if (filteredVideos.length === 0) return null;
+              const isOpen = !!openSections[category];
+              const sectionDifficulties = getSectionDifficulties(videos);
+
+              return (
+                <div key={category} className={`accordion-item ${isOpen ? 'open' : ''}`}>
+                  <button className="accordion-header" onClick={() => toggleSection(category)}>
+                    <div className="accordion-header-left">
+                      <span className="accordion-icon">{categoryIcons[category]}</span>
+                      <div className="accordion-title-group">
+                        <span className="accordion-title">{category}</span>
+                        <div className="accordion-difficulty-badges">
+                          {sectionDifficulties.map(d => (
+                            <span key={d} className={`section-difficulty-badge section-difficulty-${d}`}>{d}</span>
+                          ))}
                         </div>
-                        <p className="video-description">{video.description}</p>
                       </div>
                     </div>
-                  ))}
+                    <div className="accordion-header-right">
+                      <span className="accordion-count">
+                        {filteredVideos.length} {filteredVideos.length === 1 ? 'video' : 'videos'}
+                      </span>
+                      <svg
+                        className={`accordion-chevron ${isOpen ? 'open' : ''}`}
+                        width="18"
+                        height="18"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <polyline points="6 9 12 15 18 9" />
+                      </svg>
+                    </div>
+                  </button>
+
+                  {isOpen && (
+                    <div className="accordion-content">
+                      <div className="video-grid">
+                        {filteredVideos.map((video) => (
+                          <div
+                            key={video.id}
+                            className="video-card"
+                            onClick={() => handleVideoClick(video)}
+                          >
+                            <div className="video-thumbnail">
+                              {video.thumbnail}
+                            </div>
+                            <div className="video-info">
+                              <h3 className="video-title">{video.title}</h3>
+                              <div className="video-meta">
+                                <div className="video-duration">
+                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                    <circle cx="12" cy="12" r="10" />
+                                    <polyline points="12 6 12 12 16 14" />
+                                  </svg>
+                                  {video.duration}
+                                </div>
+                                <span className={`difficulty-badge ${getDifficultyColor(video.difficulty)}`}>
+                                  {video.difficulty}
+                                </span>
+                              </div>
+                              <p className="video-description">{video.description}</p>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
       </section>
 
-      {/* Video Modal */}
       {isVideoModalOpen && selectedVideo && (
         <div className="video-modal-overlay" onClick={closeVideoModal}>
           <div className="video-modal" onClick={(e) => e.stopPropagation()}>
@@ -258,11 +301,7 @@ const VideoLibrary = () => {
               <button className="close-btn" onClick={closeVideoModal}>×</button>
             </div>
             <div className="video-player-container">
-              <video
-                controls
-                className="video-player"
-                preload="metadata"
-              >
+              <video controls className="video-player" preload="metadata">
                 <source src={selectedVideo.videoFile} type="video/mp4" />
                 Your browser does not support the video tag.
               </video>
@@ -283,4 +322,4 @@ const VideoLibrary = () => {
   );
 };
 
-export default VideoLibrary; 
+export default VideoLibrary;
